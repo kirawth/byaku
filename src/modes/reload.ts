@@ -72,7 +72,7 @@ const CONTAINER_NOTE =
   "Hot reload loads the code already in this container's image. To deploy new code, rebuild the image and " +
   'recreate the container (`docker compose up -d --build`).';
 
-/** Whether the installed Seyfert has WorkerManager.hotReload (added after 5.2.1). */
+/** Whether the installed Seyfert has WorkerManager.hotReload (Seyfert 6 and newer). */
 function seyfertHasHotReload(): boolean {
   return typeof (WorkerClient.prototype as Partial<HotReloadClient>).requestHotReload === 'function';
 }
@@ -80,16 +80,16 @@ function seyfertHasHotReload(): boolean {
 /** The install command for the package manager whose lockfile is nearest to the bot's folder. */
 export function updateCommand(cwd = process.cwd()): string {
   const managers: [string, string][] = [
-    ['pnpm-lock.yaml', 'pnpm add seyfert@dev'],
-    ['yarn.lock', 'yarn add seyfert@dev'],
-    ['bun.lock', 'bun add seyfert@dev'],
-    ['bun.lockb', 'bun add seyfert@dev'],
-    ['package-lock.json', 'npm install seyfert@dev'],
+    ['pnpm-lock.yaml', 'pnpm add seyfert@latest'],
+    ['yarn.lock', 'yarn add seyfert@latest'],
+    ['bun.lock', 'bun add seyfert@latest'],
+    ['bun.lockb', 'bun add seyfert@latest'],
+    ['package-lock.json', 'npm install seyfert@latest'],
   ];
   for (let dir = cwd; ; dir = dirname(dir)) {
     const found = managers.find(([lockfile]) => existsSync(join(dir, lockfile)));
     if (found) return found[1];
-    if (dirname(dir) === dir) return 'npm install seyfert@dev';
+    if (dirname(dir) === dir) return 'npm install seyfert@latest';
   }
 }
 
@@ -101,12 +101,11 @@ function hotReloadBlocker(ctx: ModeContext): string | undefined {
   const lines: string[] = ['A full reload is not available on this bot.', ''];
   if (!hasHotReload) {
     lines.push(
-      `✖ Seyfert ${seyfertVersion()} is too old: hot reload needs WorkerManager.hotReload, added after 5.2.1.`,
+      `✖ Seyfert ${seyfertVersion()} is too old: hot reload needs Seyfert 6 or newer.`,
       "  Update Seyfert in your bot's folder:",
       '',
       `    ${updateCommand()}`,
       '',
-      '  (seyfert@latest works too once a release newer than 5.2.1 is out.)',
       reloadEnvironment.inContainer()
         ? '  Then rebuild the image with the new Seyfert and recreate the container (`docker compose up -d --build`).'
         : '  Then restart the bot once, so the WorkerManager process also runs the new version.',
@@ -165,7 +164,7 @@ function pendingReload(session: Session): PendingReload | undefined {
   return pending && typeof pending.workerId === 'number' && typeof pending.expiresAt === 'number' ? pending : undefined;
 }
 
-/** What Seyfert's WorkerClient (5.2.2-dev-44386046816.0 and newer) says about a hot reload. */
+/** What Seyfert's WorkerClient (Seyfert 6 and newer) says about a hot reload. */
 interface HotReloadStateClient {
   readonly isHotReloadReplacement?: boolean;
   readonly hotReloadState?: 'active' | 'standby' | 'stopped';
@@ -314,13 +313,13 @@ async function hotReload(ctx: ModeContext, client: HotReloadClient): Promise<Mod
   };
 }
 
-/** Seyfert's HandlerReloadResult (5.2.2-dev-44386046816.0 and newer), kept local like the types above. */
+/** Seyfert's HandlerReloadResult (Seyfert 6 and newer), kept local like the types above. */
 interface HandlerReloadResult {
   reloaded: string[];
   failed: { path: string; error: unknown }[];
 }
 
-/** Seyfert's file handlers; `reloadFiles` exists from 5.2.2-dev-44386046816.0. */
+/** Seyfert's file handlers; `reloadFiles` exists from Seyfert 6. */
 interface FileHandler {
   reloadAll(stopIfFail?: boolean): Promise<void>;
   reloadFiles?(stopIfFail?: boolean): Promise<HandlerReloadResult>;

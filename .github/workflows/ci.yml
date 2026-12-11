@@ -34,8 +34,9 @@ jobs:
       - run: npm run build
       - run: npm run test:coverage
 
-  seyfert-latest:
-    name: seyfert@latest
+  seyfert-oldest:
+    # Byaku develops against the newest Seyfert; this checks the oldest version the peer range allows
+    name: seyfert@5.2.0
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +45,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm install --no-save seyfert@latest
+      - run: npm install --no-save seyfert@5.2.0
       - run: npm run typecheck
       - run: npm run build
       - run: npm test

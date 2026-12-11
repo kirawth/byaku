@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 
-import { Command, type CommandContext, InteractionContextType } from 'seyfert';
+import { Command, type CommandContext, createMiddleware, InteractionContextType } from 'seyfert';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Byaku } from '../src/byaku.js';
@@ -152,5 +153,52 @@ describe('byakuPlugin()', () => {
     await bot.send('hello');
     stop();
     expect(seen).toContain('MESSAGE_CREATE');
+  });
+});
+
+const seyfertMajor = Number(
+  (createRequire(import.meta.url)('seyfert/package.json') as { version: string }).version.split('.')[0],
+);
+
+describe.skipIf(seyfertMajor < 6)('byakuPlugin() middleware statistics (Seyfert 6)', () => {
+  it('times every middleware call through api.middlewares.wrap and records next() and stop()', async () => {
+    class Guarded extends Command {
+      constructor() {
+        super();
+        this.name = 'guarded';
+        this.description = 'stopped by a middleware';
+        this.contexts = [InteractionContextType.Guild, InteractionContextType.BotDM];
+        this.middlewares = ['deny'] as never;
+      }
+      override async run(_ctx: CommandContext) {}
+    }
+    const bot = await FakeBot.create({
+      clientOptions: {
+        plugins: [byakuPlugin({ prefixes: ['?by'] })] as never,
+        globalMiddlewares: ['allow'] as never,
+      },
+      setup(client) {
+        client.setServices({
+          middlewares: {
+            allow: createMiddleware<undefined>(({ next }) => next()),
+            deny: createMiddleware<undefined>(({ stop }) => stop('not today')),
+          } as never,
+        });
+        client.commands.set([new Guarded()] as never);
+      },
+    });
+    cleanup.push(() => bot.client.close());
+    const byaku = (bot.client as unknown as { byaku: Byaku }).byaku;
+    expect(byaku.plugin?.middlewaresTracked).toBe(true);
+
+    await bot.send('?guarded');
+    await bot.send('?guarded');
+    const stats = byaku.plugin!.middlewares;
+    expect(stats.get('allow')).toMatchObject({ calls: 2, next: 2, stopped: 0 });
+    expect(stats.get('deny')).toMatchObject({ calls: 2, next: 0, stopped: 2 });
+
+    const trigger = await bot.send('?by mw');
+    const reply = await bot.waitFor(() => bot.reply(trigger.id));
+    expect(reply.content).toMatch(/deny\s+afterOptions\s+2\s+0\s+2/);
   });
 });
