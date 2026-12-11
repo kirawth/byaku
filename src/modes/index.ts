@@ -4,11 +4,15 @@ import type { Byaku } from '../byaku.js';
 import { ByakuError } from '../options.js';
 import type { Flags } from '../parse.js';
 import type { LiveKind, Session } from '../session.js';
+import { dataModes } from './data.js';
 import { jsModes } from './eval.js';
+import { fileModes } from './files.js';
+import { netModes } from './net.js';
 import { reloadModes } from './reload.js';
 import { shellModes } from './shell.js';
 import { systemModes } from './system.js';
 import { toolModes } from './tools.js';
+import { watchModes } from './watch.js';
 
 /** What a mode returns. A plain string is shown in a code block. */
 export interface ModeOutput {
@@ -146,6 +150,14 @@ export class ModeRegistry {
   }
 }
 
-export const builtinModes: ByakuMode[] = [...systemModes, ...jsModes, ...shellModes, ...reloadModes, ...toolModes].map(
-  defineMode,
-);
+export const builtinModes: ByakuMode[] = [
+  ...systemModes,
+  ...jsModes,
+  ...shellModes,
+  ...fileModes,
+  ...netModes,
+  ...dataModes,
+  ...watchModes,
+  ...reloadModes,
+  ...toolModes,
+].map(defineMode);
