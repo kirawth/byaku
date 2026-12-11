@@ -128,7 +128,7 @@ describe('reload', () => {
     const { bot, byaku } = await setup({ id: 0, total: 2, reload: reloadFn });
 
     const content = await reload(bot, byaku, 'reload');
-    expect(content).toMatch(/✖ Seyfert \S+ is too old: hot reload needs WorkerManager\.hotReload/);
+    expect(content).toMatch(/✖ Seyfert \S+ is too old: hot reload needs Seyfert 6 or newer/);
     expect(content).toContain(updateCommand());
     expect(content).toContain('restart the bot once');
     expect(content).toContain('reload files');
@@ -283,18 +283,18 @@ export default [
     try {
       const app = join(root, 'apps', 'bot');
       mkdirSync(app, { recursive: true });
-      expect(updateCommand(app)).toBe('npm install seyfert@dev');
+      expect(updateCommand(app)).toBe('npm install seyfert@latest');
       writeFileSync(join(root, 'pnpm-lock.yaml'), '');
-      expect(updateCommand(app)).toBe('pnpm add seyfert@dev');
+      expect(updateCommand(app)).toBe('pnpm add seyfert@latest');
       writeFileSync(join(app, 'yarn.lock'), '');
-      expect(updateCommand(app)).toBe('yarn add seyfert@dev');
+      expect(updateCommand(app)).toBe('yarn add seyfert@latest');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 });
 
-// Seyfert 5.2.1 and older have no hot reload; the seyfert@latest CI job runs without it
+// Seyfert 5 has no hot reload; the CI job for the oldest supported Seyfert runs without it
 describe.skipIf(!('requestHotReload' in WorkerClient.prototype))('reload through a real Seyfert WorkerClient', () => {
   it('sends HOT_RELOAD_REQUEST and renders the progress and result the manager sends back', async () => {
     const bot = await FakeBot.create();

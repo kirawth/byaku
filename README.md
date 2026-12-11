@@ -508,8 +508,7 @@ memory. Replies from `/byaku` are private and can be edited for 15 minutes, the 
 
 <a id="reload"></a>
 
-Yes, when the bot runs on Seyfert's `WorkerManager` and Seyfert has `WorkerManager.hotReload` (merged after 5.2.1;
-until the next release, install `seyfert@dev`). `?by reload` replaces the workers one at a time: each new worker
+Yes, when the bot runs on Seyfert 6 or newer with the `WorkerManager`. `?by reload` replaces the workers one at a time: each new worker
 starts in a fresh process, so it loads **every file again** (commands, events, services, helpers), connects its
 shards and fills its cache while the old worker keeps answering. Then they switch, and the old worker finishes its
 running work and exits. The bot never goes offline.
@@ -542,13 +541,13 @@ image and recreate the container (`docker compose up -d --build`). Byaku notices
 adjusts its hints: after updating Seyfert, it asks you to rebuild and recreate instead of restarting the bot.
 
 `?by reload` checks the setup first. If the installed Seyfert is too old, it shows the version it found and the
-update command for your package manager (`pnpm add seyfert@dev`, `npm install seyfert@dev`, …); after updating,
+update command for your package manager (`pnpm add seyfert@latest`, `npm install seyfert@latest`, …); after updating,
 restart the bot once so the manager process runs the new Seyfert too. If the bot runs on a single `Client`, it says
 that hot reload needs the `WorkerManager`. If the manager never answers (it still runs an old Seyfert), the reload
 stops after 15 seconds and says so. `?by reload files` works on any setup.
 
 `?by reload files` lists every file it could not load again, with the error; those files keep their previous
-version. That report needs Seyfert 5.2.2-dev-44386046816.0 or newer. Older Seyferts reload without your handler's
+version. That report needs Seyfert 6 or newer. Seyfert 5 reload without your handler's
 `onFile`, which drops files that export several classes, so on those Byaku skips a handler with a custom `onFile`
 (`--force` runs it anyway) and reports any file the reload dropped.
 
