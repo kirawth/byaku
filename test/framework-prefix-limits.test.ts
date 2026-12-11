@@ -8,8 +8,16 @@ import {
   InteractionContextType,
 } from 'seyfert';
 import { HandleCommand } from 'seyfert/lib/commands/handle.js';
+import { createRequire } from 'node:module';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeBot } from './helpers.js';
+
+// Seyfert 6 parses prefix arguments after context scopes and early middlewares (tiramisulabs/seyfert#485)
+const seyfertMajor = Number(
+  (createRequire(import.meta.url)('seyfert/package.json') as { version: string }).version.split('.')[0],
+);
+const parsesAfterScopes = seyfertMajor >= 6;
 
 const cleanup: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
@@ -36,7 +44,7 @@ class Collision extends Command {
   }
 }
 
-describe('Seyfert 5.2.0 routing constraints', () => {
+describe('Seyfert routing constraints', () => {
   it('does not use command observer return values to cancel commands', async () => {
     const observe = vi.fn(() => false);
     const plugin = createPlugin({
@@ -150,7 +158,7 @@ describe('Seyfert 5.2.0 routing constraints', () => {
     expect(custom).toHaveBeenCalledTimes(1);
   });
 
-  it('context scopes can suppress execution, but user argument resolution has already made REST calls', async () => {
+  it('context scopes can suppress execution; before Seyfert 6, user arguments were already resolved over REST', async () => {
     const scope = vi.fn();
     const bot = await FakeBot.create({
       clientOptions: {
@@ -172,10 +180,12 @@ describe('Seyfert 5.2.0 routing constraints', () => {
     await bot.send('?by js 42; // -target 300000000000000003');
     expect(scope).toHaveBeenCalledTimes(1);
     expect(ran).not.toHaveBeenCalled();
-    expect(bot.calls.filter((call) => call.url.startsWith('/users/300000000000000003'))).toHaveLength(1);
+    expect(bot.calls.filter((call) => call.url.startsWith('/users/300000000000000003'))).toHaveLength(
+      parsesAfterScopes ? 0 : 1,
+    );
   });
 
-  it('a custom argument parser can fail before context scopes are entered', async () => {
+  it('a custom argument parser fails before context scopes before Seyfert 6, and inside them from 6 on', async () => {
     const scope = vi.fn();
     const error = vi.fn();
     class CustomHandler extends HandleCommand {
@@ -203,7 +213,7 @@ describe('Seyfert 5.2.0 routing constraints', () => {
     const handler = bot.client.handleCommand;
     await bot.send('?by js "raw code" --depth=2');
     expect(bot.client.handleCommand).toBe(handler);
-    expect(scope).not.toHaveBeenCalled();
+    expect(scope).toHaveBeenCalledTimes(parsesAfterScopes ? 1 : 0);
     expect(error).toHaveBeenCalledTimes(1);
   });
 });
