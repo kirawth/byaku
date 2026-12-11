@@ -19,7 +19,7 @@ Run code, explore objects and stream a shell from Discord, in plain messages wit
 > _Byaku_ (白) comes from the Byakugan (白眼) in _Naruto_, the eye that sees through walls and chakra in every
 > direction, which is what a console into a running bot should do. It follows the idea of
 > [jishaku](https://github.com/scarletcafe/jishaku) and [Dokdo](https://github.com/wonderlandpark/dokdo), written from
-> scratch for Seyfert 5. It's a fan reference, not affiliated with the series.
+> scratch for Seyfert. It's a fan reference, not affiliated with the series.
 
 ## ✨ Why Byaku
 
@@ -74,7 +74,7 @@ untouched; it no longer installs that routing guard automatically.
 > [!TIP]
 > A complete bot (about 20 lines) is in [`examples/basic-bot`](examples/basic-bot).
 
-Requires Node.js 20+ and Seyfert 5.2+. For the `ts` mode, also install `sucrase`.
+Requires Node.js 20+ and Seyfert 5.2+ (6 recommended: `reload` and `mw` need it). For the `ts` mode, also install `sucrase`.
 
 <a id="modes"></a>
 
@@ -101,6 +101,26 @@ pass in `scope`.
 | `sh` · `exec` · `bash` · `$` | Live shell with Kill and input (PowerShell on Windows) | `?by $ npm ls --depth=0`   |
 | `git`                        | Shortcut for `sh git …`                                | `?by git log --oneline -5` |
 
+#### 📁 Files and the web
+
+| Mode                      | What it does                                                       | Example                                |
+| ------------------------- | ------------------------------------------------------------------ | -------------------------------------- |
+| `cat` · `ls`              | A file (or `:from-to` lines, or `#L12-L40`), or a folder           | `?by cat src/index.ts:1-40`            |
+| `source` · `src`          | The file a bot command was loaded from                             | `?by source config set`                |
+| `curl` · `http` · `fetch` | Fetch a URL: status, JSON formatted; `--headers`, `--head`, a body | `?by curl discord.com/api/v10/gateway` |
+
+#### 🗄️ Data
+
+| Mode    | What it does                                                    | Example                        |
+| ------- | --------------------------------------------------------------- | ------------------------------ |
+| `sql`   | A query through your SQL adapter; rows as a table               | `?by sql select * from users`  |
+| `redis` | A command through your Redis adapter                            | `?by redis get guild:1:prefix` |
+| `cache` | What the cache holds per resource; `cache clear` empties it     | `?by cache`                    |
+| `cmd`   | The loaded commands; `cmd sync [guild]` uploads them to Discord | `?by cmd sync`                 |
+
+`sql` and `redis` use the adapters in `advanced.adapters` (see [Advanced options](#options)). Risky input asks
+first: `DROP`/`TRUNCATE`, `DELETE` or `UPDATE` without `WHERE`, `FLUSHALL`, `cache clear` and `cmd sync`.
+
 #### 🌐 Bot and workers
 
 | Mode     | What it does                                                   | Example                                      |
@@ -111,6 +131,17 @@ pass in `scope`.
 | `all`    | JavaScript on every worker, merged (10 s limit per worker)     | `?by all js process.memoryUsage().rss`       |
 | `reload` | Load all bot code again without going offline ([how](#reload)) | `?by reload`                                 |
 | `help`   | Every mode, or one in detail                                   | `?by help sh`                                |
+
+#### 📡 Live views (with `byakuPlugin()`)
+
+| Mode                 | What it does                                                                  | Example                     |
+| -------------------- | ----------------------------------------------------------------------------- | --------------------------- |
+| `rest`               | Recent Discord API calls with status and time; `live`, `--errors`             | `?by rest live`             |
+| `events` · `tail`    | Gateway events as they arrive, by name or `--guild=id`; counts at the end     | `?by events MESSAGE_CREATE` |
+| `middlewares` · `mw` | Calls, `next()`/`stop()` outcomes, errors and time per middleware (Seyfert 6) | `?by mw`                    |
+
+These read Seyfert's REST, gateway and middleware hooks, which only the plugin can reach. Live views have ⏸️ Pause
+and ⏹️ Stop.
 
 #### 🚩 Flags
 
@@ -124,9 +155,8 @@ Flags go **before** the code, so flags inside your code are never touched.
 | `--emit`    | `ts` only: show the compiled JavaScript instead of running it                  |
 
 > [!NOTE]
-> Coming next: `cat`, `curl`, `logs`, `cmd`, `cache`, `ping`, `su`, `in`, `sudo`, `debug`, `repeat`, `source`,
-> `perms`, `tasks`, `watch`, `top`, `events`, `rest`, `heap`, `prof`, `bench`, `history`, `snippets`, `sql`,
-> `redis`.
+> Coming next: `logs`, `ping`, `su`, `in`, `sudo`, `debug`, `repeat`, `perms`, `tasks`, `watch`, `top`, `heap`,
+> `prof`, `bench`, `history`, `snippets`.
 
 <a id="buttons"></a>
 
@@ -485,7 +515,7 @@ Install it next to Byaku: `npm i sucrase`. It is loaded only the first time you 
 
 <br>
 
-Seyfert 5.2's own type declarations have a few errors on TypeScript 5.x. Set `"skipLibCheck": true`; Byaku's types
+Seyfert's own type declarations have a few errors on TypeScript 5.x. Set `"skipLibCheck": true`; Byaku's types
 are fine with TypeScript 5.4 and later.
 
 </details>
@@ -547,7 +577,7 @@ that hot reload needs the `WorkerManager`. If the manager never answers (it stil
 stops after 15 seconds and says so. `?by reload files` works on any setup.
 
 `?by reload files` lists every file it could not load again, with the error; those files keep their previous
-version. That report needs Seyfert 6 or newer. Seyfert 5 reload without your handler's
+version. That report needs Seyfert 6 or newer. Seyfert 5 reloads without your handler's
 `onFile`, which drops files that export several classes, so on those Byaku skips a handler with a custom `onFile`
 (`--force` runs it anyway) and reports any file the reload dropped.
 
@@ -555,22 +585,25 @@ version. That report needs Seyfert 6 or newer. Seyfert 5 reload without your han
 
 ## 🆚 jishaku and Dokdo
 
-|                                     | jishaku | Dokdo |            Byaku             |
-| ----------------------------------- | :-----: | :---: | :--------------------------: |
-| Eval with an inspector              |   ✅    |  ✅   |              ✅              |
-| Variables kept between runs         |   ✅    |  ➖   |         ✅ per owner         |
-| Object explorer with a menu         |   ➖    |  ➖   |              ✅              |
-| TypeScript eval                     |   ➖    |  ➖   |              ✅              |
-| Live shell output                   |   ✅    |  ➖   |              ✅              |
-| Kill stops child processes too      |   ➖    |  ➖   |              ✅              |
-| Shell input from Discord            |   ➖    |  ➖   |              ✅              |
-| Run code on every shard / worker    |   ➖    |  ✅   | ✅ with a timeout per worker |
-| Re-run by editing your message      |   ✅    |  ➖   |        ✅ with a diff        |
-| Secrets hidden in every encoding    |   ➖    |  ➖   |              ✅              |
-| Confirm step for risky input        |   ➖    |  ➖   |              ✅              |
-| Audit log hook                      |   ➖    |  ➖   |              ✅              |
-| Slash command with a code form      |   ➖    |  ➖   |              ✅              |
-| `cat`, `curl`, `debug`, `source`, … |   ✅    | some  |         coming next          |
+|                                  | jishaku | Dokdo |            Byaku             |
+| -------------------------------- | :-----: | :---: | :--------------------------: |
+| Eval with an inspector           |   ✅    |  ✅   |              ✅              |
+| Variables kept between runs      |   ✅    |  ➖   |         ✅ per owner         |
+| Object explorer with a menu      |   ➖    |  ➖   |              ✅              |
+| TypeScript eval                  |   ➖    |  ➖   |              ✅              |
+| Live shell output                |   ✅    |  ➖   |              ✅              |
+| Kill stops child processes too   |   ➖    |  ➖   |              ✅              |
+| Shell input from Discord         |   ➖    |  ➖   |              ✅              |
+| Run code on every shard / worker |   ➖    |  ✅   | ✅ with a timeout per worker |
+| Re-run by editing your message   |   ✅    |  ➖   |        ✅ with a diff        |
+| Secrets hidden in every encoding |   ➖    |  ➖   |              ✅              |
+| Confirm step for risky input     |   ➖    |  ➖   |              ✅              |
+| Audit log hook                   |   ➖    |  ➖   |              ✅              |
+| Slash command with a code form   |   ➖    |  ➖   |              ✅              |
+| `cat`, `curl`, `source`          |   ✅    | some  |              ✅              |
+| Live REST and gateway views      |   ➖    |  ➖   |              ✅              |
+| Per-middleware statistics        |   ➖    |  ➖   |              ✅              |
+| `debug`, `su`, `in`, …           |   ✅    | some  |         coming next          |
 
 ## 🤝 Contributing
 

@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "byaku": "^1.0.0",
-    "seyfert": "^5.2.0"
+    "seyfert": "^6.1.0"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
